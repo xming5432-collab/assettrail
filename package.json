@@ -31,6 +31,7 @@
     "src",
     "docs/preview.png",
     "docs/preview-zh.png",
+    "docs/github-actions.example.yml",
     "CONTRIBUTING.md",
     "LICENSE",
     "README.md",

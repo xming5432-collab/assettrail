@@ -35,6 +35,8 @@ index.html → scripts/main.js → models/peak.gltf → peak.bin
 
 ## 命令行与自动检查
 
+[GitHub Actions 配置示例](docs/github-actions.example.yml)演示如何在持续集成中测试 AssetTrail。给其他项目接入时，安装本工具后，在构建完成与上传文件之间运行 `npx --no-install assettrail dist --base /my-game/` 即可。
+
 在 AssetTrail 目录运行以下命令，把路径换成你的构建目录或压缩包。
 
 ```sh

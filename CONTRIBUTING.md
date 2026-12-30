@@ -4,6 +4,10 @@ Start with a path you expect to work, or a broken path that the scanner missed. 
 
 Use Node.js 20 or newer. Install dependencies with `npm ci`, run `npm test`, then build the offline app with `npm run build`. A browser smoke test is available through `npm run smoke`. Set `CHROMIUM_PATH` to an installed Chrome or Edge executable or install the matching browser with `npx --no-install playwright-core install chromium`.
 
+## Continuous integration
+
+[The GitHub Actions example](docs/github-actions.example.yml) runs the local tests on Linux and Windows, checks both a portable ZIP and a GitHub Pages deployment, and tests the browser app in Chromium. To enable this in a fork, copy it to `.github/workflows/check.yml` with an account allowed to manage workflows. The example is inactive in this source distribution. No external model fixtures are required.
+
 ## Where to look
 
 - `src/parse*.js` recognizes literal references without running a project. Positions are one-based in reports.

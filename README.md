@@ -41,6 +41,8 @@ index.html → scripts/main.js → models/peak.gltf → peak.bin
 
 ## Check a build in CI
 
+The [GitHub Actions example](docs/github-actions.example.yml) shows the project's own offline checks. To add a check to another project after installing the package, run `npx --no-install assettrail dist --base /my-game/` after its build and before uploading the artifact.
+
 Run from the AssetTrail checkout, replacing the final path with your output folder or ZIP.
 
 ```sh
