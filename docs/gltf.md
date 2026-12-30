@@ -18,6 +18,50 @@ The last path starts from the model's directory. Putting `peak.bin` beside `inde
 
 Some models embed their buffers. Check the actual URI before searching for a separate file. The [Khronos guide to glTF buffers](https://github.khronos.org/glTF-Tutorials/gltfTutorial/gltfTutorial_005_BuffersBufferViewsAccessors.html) shows both forms.
 
+## Reproduce the 404 with Three.js and Vite
+
+In a separate Vite build, we removed just [the 36-byte buffer](../examples/fixed/models/peak.bin). We tested with Vite 8.4.6, Three.js 0.180.0 and AssetTrail 0.2.0. We served the written build locally under `/jam/` in both cases, including the files left behind after the failed check.
+
+| Observation | Buffer missing | Buffer restored |
+| --- | --- | --- |
+| Vite with the AssetTrail plugin | Failed at `models/peak.gltf:5:43` | Passed |
+| Request for `/jam/models/peak.gltf` | 200 | 200 |
+| Request for `/jam/models/peak.bin` | 404 | 200 |
+| Three.js GLTFLoader | Failed to load buffer | Loaded 3 vertices |
+
+To try this in a scratch Vite project, install `three` and [the AssetTrail plugin](../README.md#use-it-with-vite). Copy [peak.gltf](../examples/fixed/models/peak.gltf) to `public/models/peak.gltf`. Leave the binary out for the first build.
+
+```js
+// vite.config.js
+import { defineConfig } from 'vite'
+import { assetTrail } from 'assettrail/vite'
+
+export default defineConfig({
+  base: '/jam/',
+  plugins: [assetTrail({ base: '/jam/' })]
+})
+```
+
+Use this in the client entry module. It reads geometry without requiring a renderer.
+
+```js
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+
+const url = import.meta.env.BASE_URL + 'models/peak.gltf'
+const { scene } = await new GLTFLoader().loadAsync(url)
+scene.traverse(node => {
+  if (node.isMesh) console.log('Vertices', node.geometry.attributes.position.count)
+})
+```
+
+Run `npm run build`. Even when the loader constructs the URL at runtime, AssetTrail checks the external references in the local glTF file. The trace can start at the model because the scanner cannot always infer the JavaScript path.
+
+Copy the matching binary to `public/models/peak.bin`, rebuild and run `npm run preview`. Open the printed URL under `/jam/` and check the console for three vertices. Keep failed builds out of your deployment job.
+
+The browser report below uses the original static example with only the buffer removed, so it also shows the full chain back to the HTML.
+
+[![AssetTrail tracing a missing peak.bin through the sample ZIP](gltf-card.png)](https://xming5432-collab.github.io/assettrail/?demo=files&lang=en)
+
 ## Compare the two archives
 
 In the [demo](https://xming5432-collab.github.io/assettrail/?demo=files&lang=en), find `models/peak.gltf:5` in the report. Click **Check fixed ZIP**. AssetTrail scans a second archive that adds `models/peak.bin`, changes `/art/peak.svg` to `./art/peak.svg` and fixes the letter case of `grid.svg`. Click **Check broken ZIP** to go back.

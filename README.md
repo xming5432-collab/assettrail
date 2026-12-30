@@ -81,6 +81,8 @@ Exit status **0** means the configured checks passed, **1** means findings faile
 
 ## Use it with Vite
 
+[Reproduce a Three.js loading failure with Vite](docs/gltf.md#reproduce-the-404-with-threejs-and-vite). The model JSON loads successfully while its binary returns 404. Compare the plugin's build error with the browser requests and the repaired scene.
+
 Install the tagged source in your project with `npm install -D github:xming5432-collab/assettrail#v0.2.0`. Alternatively run `npm pack` from this repository and install the generated tarball with `npm install -D ../assettrail/assettrail-0.2.0.tgz`. Both provide the `assettrail` CLI in the application's local bin directory.
 
 ```js
