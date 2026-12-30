@@ -1,0 +1,41 @@
+name: Check AssetTrail
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [20, 24]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run build
+      - run: node bin/assettrail.js dist/fixed.zip --strict --offline
+      - run: npm pack --dry-run
+      - name: Check standalone app in Chromium
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        run: |
+          npx --no-install playwright-core install --with-deps chromium
+          npm run smoke
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        with:
+          name: AssetTrail-offline
+          path: |
+            dist/AssetTrail.html
+            dist/fixed.zip
+            dist/broken.zip
+          if-no-files-found: error

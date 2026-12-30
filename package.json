@@ -1,0 +1,66 @@
+{
+  "name": "assettrail",
+  "version": "0.1.0",
+  "description": "Trace broken asset references in web game builds and ZIP files before deployment.",
+  "type": "module",
+  "bin": {
+    "assettrail": "./bin/assettrail.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./browser": {
+      "types": "./src/browser.d.ts",
+      "default": "./src/browser.js"
+    },
+    "./vite": {
+      "types": "./src/vite.d.ts",
+      "default": "./src/vite.js"
+    }
+  },
+  "files": [
+    "bin",
+    "src",
+    "docs/preview.png",
+    "docs/preview-zh.png",
+    "CONTRIBUTING.md",
+    "LICENSE",
+    "README.md",
+    "README.zh-CN.md"
+  ],
+  "license": "MIT",
+  "keywords": [
+    "vite",
+    "three",
+    "gltf",
+    "web-games",
+    "static-analysis",
+    "zip",
+    "ci"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "build": "node scripts/build.js",
+    "check": "node bin/assettrail.js examples/fixed",
+    "check:gltf": "node scripts/check-gltf.js",
+    "smoke": "node scripts/smoke.js"
+  },
+  "dependencies": {
+    "acorn": "^8.19.2",
+    "acorn-walk": "^8.3.5",
+    "entities": "^6.0.1",
+    "fflate": "^0.8.4",
+    "parse5": "^7.3.0",
+    "postcss": "^8.5.35",
+    "postcss-value-parser": "^4.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1"
+  }
+}

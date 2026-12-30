@@ -1,0 +1,98 @@
+# AssetTrail 网页资源检查器
+
+[English](README.md) · MIT 许可证 · 命令行需要 Node.js 20 或更高版本
+
+上传网页游戏或静态站点前，在本机检查构建目录或 ZIP。工具会沿着 HTML、脚本、样式和 3D 模型中的资源引用，指出缺失文件、大小写错误和部署到子目录后会失效的路径。
+
+![AssetTrail 中文界面](docs/preview-zh.png)
+
+## 先试一下
+
+如果已有 `AssetTrail.html`，双击打开，选择「试用示例项目」。第一次从源码运行时，在项目目录执行以下命令。
+
+```sh
+npm ci
+npm run build
+```
+
+打开 `dist/AssetTrail.html`，依次拖入 `dist/broken.zip` 和 `dist/fixed.zip`。保持「子目录」模式，前者会出现 3 个错误，后者全部通过。检查在本地浏览器的工作线程中进行，无需账号、服务器或网络连接。
+
+| 错误位置 | 原因 | 处理方法 |
+| --- | --- | --- |
+| `index.html:9` | `/art/peak.svg` 指向站点根目录 | 改为 `./art/peak.svg` |
+| `styles/theme.css:6` | `Grid.svg` 的大小写与文件名不符 | 改为 `../art/grid.svg` |
+| `models/peak.gltf:5` | 缺少模型的外部几何数据 | 补齐 `models/peak.bin` |
+
+最后一个错误会显示完整引用链，方便回到源文件排查。
+
+```text
+index.html → scripts/main.js → models/peak.gltf → peak.bin
+```
+
+## 命令行与自动检查
+
+在 AssetTrail 目录运行以下命令，把路径换成你的构建目录或压缩包。
+
+```sh
+node bin/assettrail.js examples/broken --lang zh
+node bin/assettrail.js ../game/dist --lang zh --strict
+node bin/assettrail.js ../game/game.zip --offline --json > report.json
+node bin/assettrail.js ../site/dist --mode root --entry zh/index.html
+```
+
+| 参数 | 作用 |
+| --- | --- |
+| `--mode subpath` | 默认模式，模拟部署到 `example.org/game/` 等任意子目录。以 `/` 开头的资源路径可能跳出构建目录。 |
+| `--mode root` | 模拟部署到 `example.org/`，从站点根目录解析绝对路径。 |
+| `--entry PATH` | 指定 HTML 入口。若压缩包多套了一层目录，可使用 `dist/index.html`。 |
+| `--offline` | 将外部资源和本地缺失的文件类 fetch 请求列为错误。无论是否启用，工具都不会访问这些网址。 |
+| `--strict` | 警告也会导致检查失败。 |
+| `--json` | 输出带版本号的报告，包括文件路径、行列号、引用链和可用的修改建议。 |
+| `--lang zh` | 用中文显示命令行报告，默认语言为英文。 |
+
+退出码 **0** 表示通过，**1** 表示问题达到失败条件，**2** 表示参数或输入有误。日志和 JSON 可能含有项目路径、网址及查询参数，分享之前请检查。
+
+## 接入 Vite
+
+在本项目运行 `npm pack`。在你的应用项目里安装生成的文件，例如 `npm install -D ../assettrail/assettrail-0.1.0.tgz`。这也会在应用项目内安装 `assettrail` 命令。
+
+```js
+// vite.config.js
+import { defineConfig } from 'vite'
+import { assetTrail } from 'assettrail/vite'
+
+export default defineConfig({
+  base: './',
+  plugins: [assetTrail({ mode: 'subpath', lang: 'zh' })]
+})
+```
+
+插件在客户端 HTML 构建完成并写入磁盘后检查输出。发现错误会阻止构建成功。可按需加上 `strict: true` 或 `offline: true`。游戏需要平台提供的远程 SDK 时，保留默认网络策略即可。如果 Vite 完成后还有其他步骤会改文件，建议对最终 ZIP 再运行一次命令行检查。
+
+## 在程序中使用
+
+```js
+import { audit, readBuild } from 'assettrail'
+
+const report = await audit(await readBuild('./dist'), { mode: 'subpath' })
+for (const issue of report.issues) {
+  console.log(issue.code, issue.path, issue.line, issue.suggestion)
+}
+```
+
+浏览器应用可从 `assettrail/browser` 导入 `audit`、`readZip` 和 `readBrowserFolder`。自定义输入只需提供文件条目数组，每条包含用正斜杠分隔的相对路径 `path`、字节数 `size` 和返回 `Uint8Array` 的异步方法 `read()`。
+
+## 检查范围与限制
+
+- 支持 HTML 资源引用、内联样式与脚本、`srcset`、`base`、CSS 的导入与网址、静态模块导入、字面量动态导入、Worker、部分加载器、带文件扩展名的 fetch 和 `new URL(..., import.meta.url)`。
+- 检查 Web 清单图标与截图，检查所有本地 glTF 和 GLB 2 模型的外部纹理与缓冲区。没有静态链接的模型会从自身开始追踪。
+- 按磁盘上的实际大小写匹配。查询参数和片段不参与本地查找，修复建议中会保留它们。
+- 服务端接口可能动态生成 JSON，因此默认把本地缺失的文件类 fetch 请求列为警告。运行时拼接路径、导入映射、自定义加载器路径、服务端重写、图片内容和远程可用性仍需实际验证。
+- 支持使用 UTF-8 文件名的单卷、存储或 Deflate 压缩的 ZIP。压缩包上限 512 MiB，声明解压大小合计上限 2 GiB，最多 20,000 个条目。暂不支持加密、分卷和 ZIP64。按需读取，不将 ZIP 解压到磁盘。
+- 文本单文件上限 8 MiB，GLB 单文件上限 256 MiB，总解析预算 64 MiB。超限时请查看警告，或启用 `--strict`。引用追踪上限为 64 层、100,000 条引用、20,000 个排队任务和 2,000 条诊断。追踪被截断时检查会失败。
+
+## 测试与贡献
+
+运行 `npm test` 执行本地测试。浏览器测试和参与方式见[贡献指南](CONTRIBUTING.md)。可选的 `npm run check:gltf` 会联网读取 [Khronos 固定版本样例](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/6927e3f720516e33929f0361d564a2c075f4b3d2/Models)中的四份 glTF 描述和文件列表。先检查完整清单，再逐个模拟缺失 14 个引用文件，核对报告中的路径。此命令不下载纹理或几何数据。
+
+采用 [MIT 许可证](LICENSE)。离线版内置了第三方依赖的许可信息。

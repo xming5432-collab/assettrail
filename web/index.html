@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; worker-src blob:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>AssetTrail</title>
+<style>/* STYLE */</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="icon-folder" viewBox="0 0 24 24"><path d="M3 8V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v3M2 10h20l-2 10H4Z"/></symbol>
+  <symbol id="icon-zip" viewBox="0 0 24 24"><path d="M14 2H5v20h14V7l-5-5v5h5M9 2v2h2v2H9v2h2v2H9v2h2v2H9v3h2v-3"/></symbol>
+  <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M12 2c3 2 6 3 9 3v6q-1 8-9 11-8-3-9-11V5q5 0 9-3Z"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="icon-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M10 8.6 15 12l-5 3.4Z" fill="currentColor"/></symbol>
+  <symbol id="icon-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 5 2.24c-1 .76-2 1-2 2.76m0 2.5v.15"/></symbol>
+  <symbol id="icon-close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol id="icon-save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="icon-reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7m-1-7V4m0 6h6"/></symbol>
+  <symbol id="icon-translate" viewBox="0 0 24 24"><path d="M3 6h12m-6-3v3m4 0q-1 8-10 12m2-9q2 5 6 7m2 5 4-11 4 11m-6-4h4"/></symbol>
+</svg>
+<header><div class="wrap bar">
+  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#17493f"/><path fill="white" d="M5 30 18 8h4l13 22h-7l-8-14-8 14Z"/><path fill="#ff9153" d="m16 30 4-7 4 7Z"/></svg>AssetTrail</div>
+  <nav>
+    <button class="quiet" id="help"><svg><use href="#icon-help"/></svg><span data-t="help"></span></button>
+    <i></i><button id="language" class="quiet"><svg><use href="#icon-translate"/></svg><span id="langName"></span></button>
+  </nav>
+</div></header>
+<main class="wrap">
+  <section class="hero">
+    <div><div class="eyebrow">BUILD PREFLIGHT</div><h1 data-t="title"></h1><p data-t="lead"></p></div>
+    <!-- TRAIL -->
+  </section>
+  <section class="resultTop" hidden>
+    <div><div class="eyebrow" data-t="result"></div><h1 id="fileName"></h1></div>
+    <div class="buttons"><button id="save" class="secondary"><svg><use href="#icon-save"/></svg><span data-t="save"></span></button>
+    <button id="reset" class="primary"><svg><use href="#icon-reset"/></svg><span data-t="reset"></span></button></div>
+  </section>
+  <section class="card">
+    <div class="settings">
+      <div class="choice"><b data-t="target"></b>
+        <div class="seg"><button id="subpath" aria-pressed="true" data-t="subpath"></button><button id="root" aria-pressed="false" data-t="root"></button></div>
+      </div>
+      <label><input type="checkbox" id="offline"><span data-t="offline"></span></label>
+    </div>
+    <div id="drop">
+      <svg class="folderArt" width="106" height="77" viewBox="0 0 106 77" fill="none" aria-hidden="true">
+        <ellipse cx="55" cy="70" rx="44" ry="4" fill="#d7e3db"/>
+        <path d="M17 57V13a5 5 0 0 1 5-5h20l8 8h32q5 0 5 5v35Z" fill="#3b7769"/>
+        <rect x="23" y="20" width="58" height="32" rx="3" fill="#fff" stroke="#72a190" transform="rotate(-7 23 20)"/>
+        <path d="M11 32q-1-5 5-5h71q6 0 5 6l-6 30q-1 4-6 4H23q-5 0-6-5Z" fill="#a7d6be" stroke="#528f7a" stroke-width="1.6"/>
+        <path d="M31 39h20" stroke="white" stroke-width="4" stroke-linecap="round"/>
+        <path d="m82 60 14 12" stroke="#194c43" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="72" cy="50" r="16" stroke="#194c43" fill="#fff" stroke-width="4"/>
+        <path d="m64 50 6 5 10-11" stroke="#ec7133" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+      </svg>
+      <h2 data-t="drop"></h2><p data-t="types"></p>
+      <div class="buttons">
+        <button id="pickFolder" class="primary"><svg><use href="#icon-folder"/></svg><span data-t="pickFolder"></span></button>
+        <button id="pickZip" class="secondary"><svg><use href="#icon-zip"/></svg><span data-t="pickZip"></span></button>
+      </div>
+      <input type="file" id="folderInput" webkitdirectory multiple hidden>
+      <input type="file" id="zipInput" accept=".zip,application/zip" hidden>
+    </div>
+    <section id="progress" role="status" hidden><span class="spin"></span><b data-t="busy"></b><button id="cancel" class="quiet" data-t="cancel"></button></section>
+    <div role="alert" id="problem" hidden></div>
+    <section id="report" aria-live="polite" hidden></section>
+    <div class="cardFoot">
+      <span class="privacy"><svg><use href="#icon-shield"/></svg><span data-t="private"></span></span>
+      <button class="quiet" id="demo"><svg><use href="#icon-play"/></svg><span data-t="demo"></span></button>
+    </div>
+  </section>
+  <footer><span>AssetTrail v<!-- VERSION --> · MIT</span><button class="quiet" id="license" data-t="license"></button></footer>
+</main>
+<dialog><div class="dialogHead"><h2 id="dialogTitle"></h2><button id="dismiss" aria-label="Close" class="quiet"><svg><use href="#icon-close"/></svg></button></div>
+<div id="dialogBody"></div></dialog>
+<script>/* APP */</script>
+</body></html>

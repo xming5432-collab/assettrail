@@ -1,0 +1,103 @@
+# AssetTrail
+
+[简体中文](README.zh-CN.md) · MIT · Node.js 20+ for the CLI
+
+Find broken paths in a web game or static website **before uploading its build**. Check a folder or ZIP locally, follow references down to a glTF texture or buffer, and see which file to fix. The same scanner powers a standalone HTML app, a command-line interface and a Vite plugin.
+
+![AssetTrail showing the folder and ZIP options](docs/preview.png)
+
+## Try it
+
+With a prebuilt copy of `AssetTrail.html`, open it in a current desktop browser and select **Try a sample build**. From a checkout, generate that file with the following commands.
+
+```sh
+npm ci
+npm run build
+```
+
+Open `dist/AssetTrail.html` directly. Drag in `dist/broken.zip` and then `dist/fixed.zip`. The first sample has three errors in Subfolder mode. The second has none. Files stay local. The app runs its checks in a worker and needs no web server, account or connection.
+
+## Follow a failure
+
+```sh
+node bin/assettrail.js examples/broken
+```
+
+| Source | Finding | Fix |
+| --- | --- | --- |
+| `index.html:9` | `/art/peak.svg` escapes the deployment folder | Use `./art/peak.svg` |
+| `styles/theme.css:6` | `Grid.svg` differs in case | Use `../art/grid.svg` |
+| `models/peak.gltf:5` | Missing external geometry buffer | Include `models/peak.bin` |
+
+The last problem starts in a module. The report preserves the path through the build.
+
+```text
+index.html → scripts/main.js → models/peak.gltf → peak.bin
+```
+
+## Check a build in CI
+
+Run from the AssetTrail checkout, replacing the final path with your output folder or ZIP.
+
+```sh
+node bin/assettrail.js ../game/dist --strict
+node bin/assettrail.js ../game/game.zip --offline --json > report.json
+node bin/assettrail.js ../website/dist --mode root --entry en/index.html
+```
+
+| Option | Behavior |
+| --- | --- |
+| `--mode subpath` | Default. Simulate an arbitrary nested path such as `example.org/game/`. Root-relative links can escape the folder. |
+| `--mode root` | Simulate hosting at `example.org/`. A leading slash resolves from the build root. |
+| `--entry PATH` | Select a different HTML entry, including a ZIP wrapper like `dist/index.html`. |
+| `--offline` | Flag remote resources and missing file-like fetch targets as errors. No network probes are performed in either mode. |
+| `--strict` | Fail on warnings as well as errors. |
+| `--json` | Print the versioned report with paths, 1-based locations, chains and available suggestions. |
+| `--lang zh` | Print human-readable findings in Chinese. The default is English. |
+
+Exit status **0** means the configured checks passed, **1** means findings failed the check, and **2** indicates invalid usage or unreadable input. Review URLs and paths before sharing diagnostic logs or JSON.
+
+## Use it with Vite
+
+Run `npm pack` from this repository. Install the resulting tarball in the application, for example with `npm install -D ../assettrail/assettrail-0.1.0.tgz`. This also installs the `assettrail` CLI in the application's local bin directory.
+
+```js
+// vite.config.js
+import { defineConfig } from 'vite'
+import { assetTrail } from 'assettrail/vite'
+
+export default defineConfig({
+  base: './',
+  plugins: [assetTrail({ mode: 'subpath' })]
+})
+```
+
+Use it on a written HTML client build. A missing file stops the build. Set `strict: true` to treat warnings as failures or `offline: true` to reject third-party resources. Keep the default network policy if the game intentionally uses an external SDK. For extra steps that change files after Vite finishes, run the CLI on the final archive.
+
+## JavaScript API
+
+```js
+import { audit, readBuild } from 'assettrail'
+
+const report = await audit(await readBuild('./dist'), { mode: 'subpath' })
+for (const issue of report.issues) {
+  console.log(issue.code, issue.path, issue.line, issue.suggestion)
+}
+```
+
+Browser integrations can import `audit`, `readZip` and `readBrowserFolder` from `assettrail/browser`. The core accepts an array of entries with a slash-separated relative `path`, byte `size` and an async `read()` returning a `Uint8Array`.
+
+## Coverage and limits
+
+- Trace HTML assets, inline styles and scripts, `srcset`, base URLs, CSS imports and URLs, static module imports, literal dynamic imports, workers, selected loader calls, file-like fetches and `new URL(..., import.meta.url)`.
+- Check web manifest icons and screenshots. Inspect external images and buffers of every local glTF or GLB 2 model, including models loaded by a runtime-generated name. An unlinked model starts its own trace.
+- Compare exact file names independently of host case sensitivity. Ignore query strings and fragments for local lookup. Preserve them in fixes.
+- Server routes can supply files absent from a build. An unresolved file-like `fetch` is a warning by default. Dynamic expressions, import maps, custom loader paths, server rewrites, image contents and remote availability require separate testing.
+- Read single-volume stored or deflated ZIPs with UTF-8 names. Limits are 512 MiB of archive data, 2 GiB combined declared expansion and 20,000 entries. Encrypted, split and ZIP64 archives are unsupported. The tool reads individual entries on demand and never extracts archives to disk.
+- A text file over 8 MiB, a GLB over 256 MiB or exhausted 64 MiB parsing budget can cause incomplete checks. Review warnings or enable `--strict`. Dependency traces stop at depth 64, 100,000 references, 20,000 queued contexts or 2,000 findings. A truncated graph fails the check.
+
+## Tests and contributions
+
+Run `npm test` for local tests. See [CONTRIBUTING.md](CONTRIBUTING.md) for the browser test setup and ways to contribute. The optional `npm run check:gltf` fetches four pinned [Khronos sample manifests and file listings](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/6927e3f720516e33929f0361d564a2c075f4b3d2/Models). It checks each complete inventory, then removes each of 14 referenced files in memory and verifies the exact missing target. It downloads no textures or geometry.
+
+Distributed under the [MIT license](LICENSE). The standalone app includes dependency notices in **Licenses**.
