@@ -39,10 +39,19 @@
   <section class="card">
     <div class="settings">
       <div class="choice"><b data-t="target"></b>
-        <div class="seg"><button id="subpath" aria-pressed="true" data-t="subpath"></button><button id="root" aria-pressed="false" data-t="root"></button></div>
+        <div class="seg"><button id="subpath" aria-pressed="true" data-t="subpath"></button><button id="root" aria-pressed="false" data-t="root"></button><button id="custom" aria-pressed="false" data-t="custom"></button></div>
       </div>
       <label><input type="checkbox" id="offline"><span data-t="offline"></span></label>
     </div>
+    <section id="basePanel" hidden>
+      <div class="baseLine">
+        <label for="base" data-t="base"></label>
+        <input id="base" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="2048" placeholder="https://name.github.io/my-game/" aria-describedby="baseHelp baseError">
+        <button id="applyBase" class="primary" data-t="apply"></button>
+      </div>
+      <p id="baseHelp" data-t="baseHelp"></p>
+      <p id="baseError" data-t="badBase" role="alert" hidden></p>
+    </section>
     <div id="drop">
       <svg class="folderArt" width="106" height="77" viewBox="0 0 106 77" fill="none" aria-hidden="true">
         <ellipse cx="55" cy="70" rx="44" ry="4" fill="#d7e3db"/>
@@ -67,7 +76,10 @@
     <section id="report" aria-live="polite" hidden></section>
     <div class="cardFoot">
       <span class="privacy"><svg><use href="#icon-shield"/></svg><span data-t="private"></span></span>
-      <button class="quiet" id="demo"><svg><use href="#icon-play"/></svg><span data-t="demo"></span></button>
+      <div class="demos">
+        <button class="quiet" id="pagesDemo"><svg><use href="#icon-play"/></svg><span data-t="pagesDemo"></span></button>
+        <button class="quiet" id="demo"><svg><use href="#icon-play"/></svg><span data-t="demo"></span></button>
+      </div>
     </div>
   </section>
   <footer><span>AssetTrail v<!-- VERSION --> · MIT</span><button class="quiet" id="license" data-t="license"></button></footer>

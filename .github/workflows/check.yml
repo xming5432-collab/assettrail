@@ -24,6 +24,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: node bin/assettrail.js dist/fixed.zip --strict --offline
+      - run: node bin/assettrail.js dist/pages.zip --base https://example.org/atlas/ --strict --offline
       - run: npm pack --dry-run
       - name: Check standalone app in Chromium
         if: matrix.os == 'ubuntu-latest' && matrix.node == 24
@@ -38,4 +39,5 @@ jobs:
             dist/AssetTrail.html
             dist/fixed.zip
             dist/broken.zip
+            dist/pages.zip
           if-no-files-found: error

@@ -1,6 +1,6 @@
 # AssetTrail 网页资源检查器
 
-[English](README.md) · MIT 许可证 · 命令行需要 Node.js 20 或更高版本
+[下载离线版](https://github.com/xming5432-collab/assettrail/releases/latest/download/AssetTrail.html) · [English](README.md) · MIT 许可证 · 命令行需要 Node.js 20 或更高版本
 
 上传网页游戏或静态站点前，在本机检查构建目录或 ZIP。工具会沿着 HTML、脚本、样式和 3D 模型中的资源引用，指出缺失文件、大小写错误和部署到子目录后会失效的路径。
 
@@ -8,7 +8,11 @@
 
 ## 先试一下
 
-如果已有 `AssetTrail.html`，双击打开，选择「试用示例项目」。第一次从源码运行时，在项目目录执行以下命令。
+双击打开 `AssetTrail.html`，选择「GitHub Pages 示例」。示例仓库从 `/atlas/` 改名为 `/renamed/`，脚本和样式仍指向旧目录。报告会列出浏览器请求的地址和文件所在地址。点击「切回 /atlas/」，同一个构建包会通过检查。
+
+检查自己的项目时，选择「指定地址」，输入预计的发布目录，例如 `https://name.github.io/my-game/`，再选择构建目录或 ZIP。工具只模拟浏览器解析地址的过程，不访问目标网站。项目路径配置可参考 [Vite 部署指南](https://vite.dev/guide/static-deploy.html#github-pages)。
+
+从源码生成离线版时，在项目目录执行以下命令。
 
 ```sh
 npm ci
@@ -35,6 +39,8 @@ index.html → scripts/main.js → models/peak.gltf → peak.bin
 
 ```sh
 node bin/assettrail.js examples/broken --lang zh
+node bin/assettrail.js examples/pages --base /atlas/ --lang zh
+node bin/assettrail.js ../game/dist --base https://name.github.io/my-game/ --lang zh
 node bin/assettrail.js ../game/dist --lang zh --strict
 node bin/assettrail.js ../game/game.zip --offline --json > report.json
 node bin/assettrail.js ../site/dist --mode root --entry zh/index.html
@@ -44,6 +50,7 @@ node bin/assettrail.js ../site/dist --mode root --entry zh/index.html
 | --- | --- |
 | `--mode subpath` | 默认模式，模拟部署到 `example.org/game/` 等任意子目录。以 `/` 开头的资源路径可能跳出构建目录。 |
 | `--mode root` | 模拟部署到 `example.org/`，从站点根目录解析绝对路径。 |
+| `--base PATH_OR_URL` | 指定部署目录，与 `--mode` 二选一。输入完整 HTTP(S) 地址会同时检查同源绝对网址。只填路径时，带域名的网址均视为外部引用。 |
 | `--entry PATH` | 指定 HTML 入口。若压缩包多套了一层目录，可使用 `dist/index.html`。 |
 | `--offline` | 将外部资源和本地缺失的文件类 fetch 请求列为错误。无论是否启用，工具都不会访问这些网址。 |
 | `--strict` | 警告也会导致检查失败。 |
@@ -54,7 +61,7 @@ node bin/assettrail.js ../site/dist --mode root --entry zh/index.html
 
 ## 接入 Vite
 
-在本项目运行 `npm pack`。在你的应用项目里安装生成的文件，例如 `npm install -D ../assettrail/assettrail-0.1.0.tgz`。这也会在应用项目内安装 `assettrail` 命令。
+在应用项目运行 `npm install -D github:xming5432-collab/assettrail#v0.2.0` 从 GitHub 安装。也可以在本项目运行 `npm pack`，再在应用项目里安装生成的文件，例如 `npm install -D ../assettrail/assettrail-0.2.0.tgz`。两种方式都会安装 `assettrail` 命令。
 
 ```js
 // vite.config.js
@@ -62,10 +69,12 @@ import { defineConfig } from 'vite'
 import { assetTrail } from 'assettrail/vite'
 
 export default defineConfig({
-  base: './',
-  plugins: [assetTrail({ mode: 'subpath', lang: 'zh' })]
+  base: '/my-game/',
+  plugins: [assetTrail({ base: 'https://name.github.io/my-game/', lang: 'zh' })]
 })
 ```
+
+Vite 的 `base` 用来生成资源路径，插件的 `base` 用来独立核对实际部署位置。想让构建包能放在任意子目录时，可以使用 Vite 的 `base: './'` 和 `assetTrail()`。部署地址应填写目录，不带文件名、账号密码、查询参数或片段。
 
 插件在客户端 HTML 构建完成并写入磁盘后检查输出。发现错误会阻止构建成功。可按需加上 `strict: true` 或 `offline: true`。游戏需要平台提供的远程 SDK 时，保留默认网络策略即可。如果 Vite 完成后还有其他步骤会改文件，建议对最终 ZIP 再运行一次命令行检查。
 
@@ -74,9 +83,9 @@ export default defineConfig({
 ```js
 import { audit, readBuild } from 'assettrail'
 
-const report = await audit(await readBuild('./dist'), { mode: 'subpath' })
+const report = await audit(await readBuild('./dist'), { base: '/my-game/' })
 for (const issue of report.issues) {
-  console.log(issue.code, issue.path, issue.line, issue.suggestion)
+  console.log(issue.code, issue.path, issue.line, issue.request, issue.expected)
 }
 ```
 

@@ -132,3 +132,30 @@ test('Vite limits output and omits credentials, signed paths, queries and contro
     return true
   })
 })
+
+test('Vite checks the expected deployment independently of its own base setting', async t => {
+  const dir = fixture(t, '<script type="module" src="/june/game.js?v=secret#fragment"></script>')
+  writeFileSync(join(dir, 'game.js'), 'export const score = 0')
+  const config = { base: '/june/' }
+  const match = build({ base: '/june/' }, config)
+  match.write(dir)
+  await match.close()
+  const mismatch = build({ base: 'https://site.example/junior/', lang: 'zh' }, config)
+  mismatch.write(dir)
+  await assert.rejects(mismatch.close(), error => {
+    assert.match(error.message, /outside-root/)
+    assert.match(error.message, /请求地址\s+https:\/\/site\.example\/june\/game\.js/)
+    assert.match(error.message, /预期地址\s+https:\/\/site\.example\/junior\/game\.js/)
+    assert.doesNotMatch(error.message, /secret|fragment/)
+    return true
+  })
+  const portable = build({}, config)
+  portable.write(dir)
+  await assert.rejects(portable.close(), /outside-root/)
+})
+
+test('Vite rejects simultaneous mode and base options', async () => {
+  const run = build({ mode: 'root', base: '/june/' })
+  run.write()
+  await assert.rejects(run.close(), /base.*mode|mode.*base/i)
+})

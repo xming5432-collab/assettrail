@@ -146,5 +146,47 @@ test('invalid arguments and bad inputs exit 2, separate from build findings', t 
 test('help and version work without a build', () => {
   const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
   assert.equal(run(0, '--version').trim(), manifest.version)
-  assert.match(run(0, '-h'), /Usage: assettrail/)
+  assert.match(run(0, '-h'), /Usage: assettrail[\s\S]*--base/)
+})
+
+test('a known Pages base resolves the entry module and its relative imports in a ZIP', t => {
+  const zip = pack(t, {
+    'index.html': strToU8('<script type="module" src="/june/assets/start.js"></script>'),
+    'assets/start.js': strToU8('import "./effects.js"'),
+    'assets/effects.js': strToU8('export const smoke = 1')
+  })
+  const clean = report(0, zip, '--base', '/june')
+  assert.equal(clean.mode, 'custom')
+  assert.equal(clean.base, '/june/')
+  assert.equal(clean.summary.scanned, 3)
+  assert.deepEqual(clean.issues, [])
+  const wrong = report(1, zip, '--base', '/junior/')
+  assert.equal(wrong.issues[0].code, 'outside-root')
+  assert.equal(wrong.issues[0].request, '/june/assets/start.js')
+  assert.equal(wrong.issues[0].expected, '/junior/assets/start.js')
+})
+
+test('custom URL diagnostics are localized and only the JSON retains URL suffixes', t => {
+  const zip = pack(t, {
+    'index.html': strToU8('<img src="/cover.svg?token=secret#hidden"><script src="https://user:password@sdk.example.invalid/private.js"></script>'),
+    'cover.svg': strToU8('<svg/>')
+  })
+  const args = [zip, '--base', 'https://site.example/june/', '--offline']
+  const en = run(1, ...args)
+  const zh = run(1, ...args, '--lang', 'zh')
+  assert.match(en, /Request\s+https:\/\/site\.example\/cover\.svg/)
+  assert.match(en, /Expected\s+https:\/\/site\.example\/june\/cover\.svg/)
+  assert.match(zh, /请求地址\s+https:\/\/site\.example\/cover\.svg/)
+  assert.match(zh, /预期地址\s+https:\/\/site\.example\/june\/cover\.svg/)
+  for (const output of [en, zh]) assert.doesNotMatch(output, /secret|token|password|private|hidden/)
+  const { issues } = report(1, ...args)
+  const issue = issues.find(i => i.code === 'outside-root')
+  assert.equal(issue.expected, 'https://site.example/june/cover.svg?token=secret#hidden')
+})
+
+test('invalid deployment options exit 2 without leaking credentials', () => {
+  assert.match(run(2, fixed, '--base', '/june/', '--mode', 'subpath'), /--base.*--mode/)
+  const error = run(2, fixed, '--base', 'https://user:private@site.example/repo/?token=hidden')
+  assert.match(error, /base/i)
+  assert.doesNotMatch(error, /private|hidden/)
 })

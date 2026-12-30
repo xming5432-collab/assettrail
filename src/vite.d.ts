@@ -1,12 +1,8 @@
 import type { Plugin } from 'vite'
+import type { Options } from './browser.js'
 
-export interface AssetTrailOptions {
-  /** Default checks for portability to a nested URL. */
-  mode?: 'root' | 'subpath'
-  /** Path relative to the build directory. Defaults to index.html. */
-  entry?: string
-  /** Fail when a remote asset is detected. */
-  offline?: boolean
+/** Use base to check the expected deployment independently of Vite's base. */
+export type AssetTrailOptions = Options & {
   /** Fail on warnings as well as errors. */
   strict?: boolean
   lang?: 'en' | 'zh'

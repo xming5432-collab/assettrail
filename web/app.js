@@ -1,4 +1,5 @@
 import { describe } from '../src/messages.js'
+import { normalizeBase } from '../src/paths.js'
 
 const $ = s => document.querySelector(s)
 function el(tag, text, className) {
@@ -17,7 +18,22 @@ const words = {
   types: ['Or select a build folder containing index.html', '也可以直接选择包含 index.html 的构建目录'],
   pickFolder: ['Select folder', '选择文件夹'], pickZip: ['Choose ZIP', '选择 ZIP'],
   private: ['Files stay on this device. No uploads.', '仅在本机检查，文件不会上传'],
-  demo: ['Try a sample build', '试用示例项目'], license: ['Licenses', '开源许可'],
+  demo: ['Broken files demo', '缺失文件示例'], license: ['Licenses', '开源许可'],
+  pagesDemo: ['GitHub Pages demo', 'GitHub Pages 示例'],
+  custom: ['Custom URL', '指定地址'], base: ['Publish at', '发布地址'],
+  baseHelp: ['Enter a directory URL or path, such as /my-game/. This is a local simulation. No site is contacted.',
+    '可填写完整网址或 /my-game/ 这样的目录路径。仅在本机模拟，不访问该网站。'],
+  badBase: ['Use a directory path starting with / or an HTTP(S) URL without credentials, queries or fragments.',
+    '请输入以 / 开头的目录路径或 HTTP(S) 发布地址，去掉账号密码、查询参数和片段。'],
+  apply: ['Apply', '应用'], recheck: ['Recheck', '重新检查'],
+  applied: ['Address set. Choose a ZIP or folder below.', '已设置地址，请选择下方的 ZIP 或文件夹。'],
+  checkedAt: ['Checked at', '本次检查地址'], request: ['Browser requests', '浏览器请求'],
+  expected: ['File location', '文件实际位置'], config: ['Check your Vite base and rebuild', '检查 Vite 的 base 设置并重新构建'],
+  pagesIntro: ['This build points to /atlas/. A move to /renamed/ breaks the script and stylesheet. Recheck the original location to see the difference.',
+    '这个构建包里的脚本和样式仍指向 /atlas/。仓库改名为 /renamed/ 后，两条引用都会失效。切回原地址可对比检查结果。'],
+  original: ['Try /atlas/', '切回 /atlas/'], renamed: ['Try /renamed/', '模拟改名为 /renamed/'],
+  pagesOK: ['Both assets resolve under /atlas/. Simulate a repository rename to see what changes.',
+    '两条资源引用都能在 /atlas/ 下找到。模拟仓库改名可查看路径会发生什么变化。'],
   busy: ['Checking references…', '正在检查资源引用…'], cancel: ['Cancel', '取消'],
   problem: ['Could not read the build. ', '无法读取构建包。'], choose: ['Drop one ZIP file, or use Select folder.', '请拖入一个 ZIP 文件，或点击“选择文件夹”。'],
   result: ['BUILD REPORT', '检查报告'], reset: ['New scan', '重新选择'], save: ['Export JSON', '导出 JSON'],
@@ -28,13 +44,13 @@ const words = {
   scope: ['Generated URLs, server routes and external availability need a runtime check.', '动态拼接的路径、服务端接口和外部资源可用性仍需运行时验证。'],
   try: ['Try', '建议改为'], actual: ['Found', '实际文件'], show: ['Show more', '显示更多'],
   retry: ['Check with this entry', '用此文件作为入口检查'], entry: ['Entry', '入口'],
-  edit: ['Choose another entry', '更换入口文件'], back: ['Back to index.html', '恢复默认入口'],
+  edit: ['Choose another entry', '更换入口文件'],
   inspect: ['How to check a build', '怎么检查构建包'],
   about: ['Select the finished build directory (often dist) or a standard ZIP up to 512 MiB. Put index.html at its root. This tool runs locally without loading your scripts or sending network requests.',
     '选择构建完成的目录（通常为 dist），或不超过 512 MiB 的标准 ZIP。将 index.html 放在顶层。检查时不会执行项目脚本，也不会发送网络请求。'],
   where: ['Choose a deployment location', '如何选择部署位置'],
-  modes: ['Subfolder simulates a path such as example.com/game/. URLs starting with / can escape it. Site root simulates example.com/. “Require offline assets” flags remote URLs and missing fetch files as errors.',
-    '子目录模拟 example.com/game/。以 / 开头的地址会跳出这个目录。网站根目录模拟 example.com/。开启“要求离线可用”会把外部引用和本地缺失的 fetch 文件列为错误。'],
+  modes: ['Subfolder tests portability to an unknown directory. Site root simulates example.com/. Custom URL checks a specific directory such as https://name.github.io/project/. Enter the folder containing the build, without index.html. Require offline assets flags external URLs and missing fetch files as errors.',
+    '子目录用于测试能否部署到任意目录。网站根目录模拟 example.com/。指定地址可模拟 https://name.github.io/project/ 这样的发布位置，填写构建目录的地址，不带 index.html。开启“要求离线可用”会把外部引用和本地缺失的 fetch 文件列为错误。'],
   limits: ['What gets checked', '检查范围'],
   support: ['The scanner traces literal references through HTML, CSS, JavaScript, web manifests and local glTF / GLB models. It cannot infer arbitrary JavaScript expressions, import maps or server rewrites. A pass is not a runtime test. The JSON report includes file paths and URLs. Review it before sharing.',
     '工具从 HTML 入口追踪 CSS、JavaScript、Web 清单及 glTF / GLB 模型中的静态引用。无法推断任意脚本表达式、导入映射或服务器重写规则。通过检查后仍需实际运行。JSON 报告包含文件路径和网址，分享前请检查敏感内容。']
@@ -52,7 +68,21 @@ function translate() {
   $('#langName').textContent = lang === 'zh' ? 'English' : '中文'
   $('#help').ariaLabel = t('help')
   $('#dismiss').ariaLabel = lang === 'zh' ? '关闭' : 'Close'
+  updateBaseControls()
   if (report) render()
+}
+
+function updateBaseControls() {
+  $('#basePanel').hidden = mode !== 'custom'
+  for (const node of document.querySelectorAll('.seg button')) node.setAttribute('aria-pressed', String(node.id === mode))
+  $('#applyBase').textContent = t(input ? 'recheck' : 'apply')
+  $('#baseHelp').textContent = t(!input && $('#base').dataset.applied ? 'applied' : 'baseHelp')
+}
+
+function showURL(label, value) {
+  const row = el('div', null, 'urlRow ' + label)
+  row.append(el('span', t(label)), el('code', value))
+  return row
 }
 
 function renderIssue(issue) {
@@ -74,7 +104,13 @@ function renderIssue(issue) {
   }
   if (issue.detail) box.append(el('div', issue.detail, 'detail'))
   if (issue.actual) box.append(el('div', t('actual') + '  ' + issue.actual, 'detail'))
-  box.append(el('p', hint, 'hint'))
+  if (issue.request) box.append(showURL('request', issue.request))
+  if (issue.expected) box.append(showURL('expected', issue.expected))
+  if (issue.code === 'outside-root' && report.base) {
+    const fix = el('p', t('config') + '  ', 'hint')
+    fix.append(el('code', 'base: ' + JSON.stringify(new URL(report.base, 'https://example.org').pathname)))
+    box.append(fix)
+  } else box.append(el('p', hint, 'hint'))
   if (issue.suggestion) box.append(el('code', t('try') + '  ' + issue.suggestion, 'suggest'))
   if (issue.code === 'missing-entry' && issue.actual) {
     const retry = el('button', t('retry'), 'quiet')
@@ -107,6 +143,18 @@ function render() {
     totals.append(el('span', text))
   }
   region.append(heading, totals)
+  if (report.base) region.append(showURL('checkedAt', report.base))
+  if (input.demo && report.base && [atlas, renamed].includes(report.base)) {
+    const old = report.base === atlas
+    const callout = el('div', null, 'pagesTip')
+    const compare = el('button', old ? t('renamed') : t('original'), 'secondary')
+    compare.onclick = () => {
+      $('#base').value = old ? renamed : atlas
+      scan()
+    }
+    callout.append(el('p', t(old ? 'pagesOK' : 'pagesIntro')), compare)
+    region.append(callout)
+  }
   if (pages.length > 1 || (pages.length && !pages.includes('index.html'))) {
     const current = el('label', t('entry'), 'entry')
     const select = el('select')
@@ -150,6 +198,8 @@ function view(error) {
   $('#problem').hidden = !error
   $('#problem').textContent = error || ''
   $('#demo').disabled = Boolean(task)
+  $('#pagesDemo').disabled = Boolean(task)
+  updateBaseControls()
   if (report) render()
   else $('#report').replaceChildren()
 }
@@ -158,17 +208,46 @@ function clear(error) {
   task = report = input = null
   pages = []
   entry = 'index.html'
+  if (!error) {
+    $('#baseError').hidden = true
+    $('#base').removeAttribute('aria-invalid')
+  }
   $('#zipInput').value = $('#folderInput').value = ''
   view(error)
 }
 
 const workerURL = URL.createObjectURL(new Blob([WORKER_CODE], { type: 'text/javascript' }))
+function getDeployment() {
+  if (mode !== 'custom') return { mode }
+  try {
+    const base = normalizeBase($('#base').value.trim())
+    $('#base').value = base
+    $('#base').dataset.applied = 'true'
+    $('#baseError').hidden = true
+    $('#base').removeAttribute('aria-invalid')
+    return { base }
+  } catch {
+    $('#baseError').hidden = false
+    $('#base').setAttribute('aria-invalid', 'true')
+    $('#base').focus()
+    return null
+  }
+}
 function scan(next) {
   if (next) {
     input = next
     entry = 'index.html'
   }
-  if (!input) return
+  const deployment = getDeployment()
+  if (!deployment) {
+    if (next) {
+      task?.terminate()
+      task = report = null
+      view()
+    }
+    return
+  }
+  if (!input) return updateBaseControls()
   task?.terminate()
   report = null
   visible = 50
@@ -186,17 +265,24 @@ function scan(next) {
       view()
     }
     worker.onerror = e => { if (worker === task) clear(t('problem') + e.message) }
-    worker.postMessage({ input, options: { mode, entry, offline: $('#offline').checked } })
+    worker.postMessage({ input, options: { ...deployment, entry, offline: $('#offline').checked } })
   } catch (e) { clear(t('problem') + e.message) }
 }
 function fileScan(file) {
   if (!file || !/\.zip$/i.test(file.name)) return clear(t('choose'))
   scan({ kind: 'zip', file, name: file.name })
 }
-$('#demo').onclick = () => {
-  const bytes = Uint8Array.from(atob(DEMO_ZIP), c => c.charCodeAt(0))
-  fileScan(new File([bytes], 'trailhead-demo.zip'))
+const atlas = 'https://demo.github.io/atlas/'
+const renamed = 'https://demo.github.io/renamed/'
+function showDemo(pagesDemo) {
+  const bytes = Uint8Array.from(atob(pagesDemo ? PAGES_ZIP : DEMO_ZIP), c => c.charCodeAt(0))
+  const name = pagesDemo ? 'pages.zip' : 'trailhead-demo.zip'
+  mode = pagesDemo ? 'custom' : 'subpath'
+  if (pagesDemo) $('#base').value = renamed
+  scan({ kind: 'zip', file: new File([bytes], name), name, demo: pagesDemo })
 }
+$('#demo').onclick = () => showDemo(false)
+$('#pagesDemo').onclick = () => showDemo(true)
 $('#reset').onclick = $('#cancel').onclick = () => clear()
 $('#language').onclick = () => {
   lang = lang === 'zh' ? 'en' : 'zh'
@@ -220,11 +306,25 @@ window.ondrop = e => {
   if ($('#drop').hidden) return
   fileScan(e.dataTransfer.files.length === 1 ? e.dataTransfer.files[0] : null)
 }
-for (const name of ['root', 'subpath']) {
+$('#base').oninput = () => {
+  delete $('#base').dataset.applied
+  $('#baseError').hidden = true
+  $('#base').removeAttribute('aria-invalid')
+  updateBaseControls()
+}
+$('#base').onkeydown = event => {
+  if (event.key === 'Enter' && !event.isComposing) scan()
+}
+$('#applyBase').onclick = () => scan()
+for (const name of ['root', 'subpath', 'custom']) {
   $('#' + name).onclick = () => {
     if (mode === name) return
     mode = name
-    for (const node of document.querySelectorAll('.seg button')) node.setAttribute('aria-pressed', String(node.id === mode))
+    updateBaseControls()
+    if (mode === 'custom' && !$('#base').value) {
+      $('#base').focus()
+      return
+    }
     scan()
   }
 }

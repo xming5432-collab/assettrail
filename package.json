@@ -1,6 +1,12 @@
 {
   "name": "assettrail",
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xming5432-collab/assettrail.git"
+  },
+  "bugs": "https://github.com/xming5432-collab/assettrail/issues",
+  "homepage": "https://github.com/xming5432-collab/assettrail#readme",
   "description": "Trace broken asset references in web game builds and ZIP files before deployment.",
   "type": "module",
   "bin": {

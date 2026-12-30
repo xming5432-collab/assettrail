@@ -1,6 +1,6 @@
 import { parseAsset } from './parse.js'
 import { glbJson } from './glb.js'
-import { makeIndex, fileURL, resolveRef, mount, ORIGIN } from './paths.js'
+import { makeIndex, fileURL, resolveRef, mount, requestDetails, sourceURL } from './paths.js'
 
 const TEXT_LIMIT = 8 * 1024 * 1024
 const MODEL_LIMIT = 256 * 1024 * 1024
@@ -13,11 +13,13 @@ const isModel = path => /\.(gltf|glb)$/i.test(path)
 const supported = /\.(?:html?|css|[cm]?js|gltf|glb|webmanifest)$/i
 const warningCodes = new Set(['bare-import', 'parse-error', 'scan-limit', 'case-collision', 'external-base', 'unresolved-fetch'])
 
-export async function audit(files, { mode = 'subpath', entry = 'index.html', offline = false } = {}) {
-  if (mode !== 'root' && mode !== 'subpath') throw new Error('Expected mode "root" or "subpath".')
+export async function audit(files, { mode, base: deploymentBase, entry = 'index.html', offline = false } = {}) {
+  if (deploymentBase !== undefined && mode !== undefined) throw new Error('Specify either base or mode, not both.')
+  if (mode === undefined) mode = deploymentBase === undefined ? 'subpath' : 'custom'
+  else if (mode !== 'root' && mode !== 'subpath') throw new Error('Expected mode "root" or "subpath".')
   if (typeof entry !== 'string' || !entry || !isPage(entry) || entry.includes('\\') ||
       entry.split('/').some(s => !s || s === '..' || s === '.')) throw new Error('Expected a relative HTML entry path.')
-  const prefix = mount(mode)
+  const site = mount(mode, deploymentBase)
   const index = makeIndex(files)
   const issues = []
   const scanned = new Set()
@@ -47,7 +49,7 @@ export async function audit(files, { mode = 'subpath', entry = 'index.html', off
   function enqueue(path, parentChain, document, worker = false) {
     reached.add(path)
     if (!supported.test(path)) return
-    const own = fileURL(path, prefix)
+    const own = fileURL(path, site)
     if (isPage(path)) {
       document = own
       worker = false
@@ -89,8 +91,8 @@ export async function audit(files, { mode = 'subpath', entry = 'index.html', off
   if (!index.exact.has(entry)) {
     const entries = [...index.exact.keys()].filter(p => p.toLowerCase().endsWith('/' + entry.toLowerCase())).sort()
     const actual = index.folded.get(entry.toLowerCase()) || (entries.length === 1 ? entries[0] : undefined)
-    add('missing-entry', { path: entry, actual, chain: [] })
-  } else enqueue(entry, [], fileURL(entry, prefix))
+    add('missing-entry', { path: entry, actual, chain: [], ...requestDetails(site, fileURL(entry, site), actual) })
+  } else enqueue(entry, [], fileURL(entry, site))
 
   let cursor = 0
   async function drain() {
@@ -98,13 +100,13 @@ export async function audit(files, { mode = 'subpath', entry = 'index.html', off
       const { path, chain, document, worker } = queue[cursor++]
       const { refs, issues: errors, base } = await parse(index.exact.get(path))
       for (const e of errors) add(e.code || 'parse-error', { path, chain, line: e.line, column: e.column, detail: e.message })
-      let source = fileURL(path, prefix)
+      let source = fileURL(path, site)
       if (base && isPage(path)) {
         try {
           source = new URL(base, source)
-          if (source.origin !== ORIGIN) add('external-base', { path, chain, url: base })
+          if (source.origin !== site.origin) add('external-base', { path, chain, url: sourceURL(base, site) })
         } catch {
-          add('invalid-url', { path, chain, url: base })
+          add('invalid-url', { path, chain, url: sourceURL(base, site) })
         }
       }
       const doc = isPage(path) ? source : document
@@ -113,11 +115,11 @@ export async function audit(files, { mode = 'subpath', entry = 'index.html', off
           truncated = true
           break
         }
-        const resolved = resolveRef(ref, ref.document ? doc : source, prefix, index)
+        const resolved = resolveRef(ref, ref.document ? doc : source, site, index)
         if (!resolved) continue
         references++
         const { remote, code, ...data } = resolved
-        const location = { path, chain, line: ref.line, column: ref.column, kind: ref.kind, url: ref.url }
+        const location = { path, chain, line: ref.line, column: ref.column, kind: ref.kind, url: sourceURL(ref.url, site) }
         if (remote) {
           external++
           origins.set(remote, (origins.get(remote) || 0) + 1)
@@ -128,7 +130,7 @@ export async function audit(files, { mode = 'subpath', entry = 'index.html', off
           add(serverRoute ? 'unresolved-fetch' : code, { ...location, ...data })
         } else {
           const isWorker = ref.kind === 'worker'
-          enqueue(data.target, chain, isWorker ? fileURL(data.target, prefix) : doc, worker || isWorker)
+          enqueue(data.target, chain, isWorker ? fileURL(data.target, site) : doc, worker || isWorker)
         }
       }
     }
@@ -138,14 +140,14 @@ export async function audit(files, { mode = 'subpath', entry = 'index.html', off
   // when the entry graph has no literal reference to the model itself.
   if (index.exact.has(entry) && !truncated) {
     for (const path of [...index.exact.keys()].sort()) {
-      if (isModel(path) && !reached.has(path)) enqueue(path, [], fileURL(path, prefix))
+      if (isModel(path) && !reached.has(path)) enqueue(path, [], fileURL(path, site))
     }
     await drain()
   }
   if (truncated) issues.push({ code: 'scan-limit', severity: 'error', path: entry, chain: [], detail: 'Incomplete scan.' })
   const errors = issues.filter(i => i.severity === 'error').length
   return {
-    schemaVersion: 1, entry, mode, offline,
+    schemaVersion: 1, entry, mode, ...(site.base ? { base: site.base } : {}), offline,
     summary: {
       files: files.length, bytes: files.reduce((sum, file) => sum + file.size, 0),
       scanned: scanned.size, references, external, errors, warnings: issues.length - errors

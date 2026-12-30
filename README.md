@@ -1,6 +1,6 @@
 # AssetTrail
 
-[简体中文](README.zh-CN.md) · MIT · Node.js 20+ for the CLI
+[Download the offline app](https://github.com/xming5432-collab/assettrail/releases/latest/download/AssetTrail.html) · [简体中文](README.zh-CN.md) · MIT · Node.js 20+ for the CLI
 
 Find broken paths in a web game or static website **before uploading its build**. Check a folder or ZIP locally, follow references down to a glTF texture or buffer, and see which file to fix. The same scanner powers a standalone HTML app, a command-line interface and a Vite plugin.
 
@@ -8,7 +8,11 @@ Find broken paths in a web game or static website **before uploading its build**
 
 ## Try it
 
-With a prebuilt copy of `AssetTrail.html`, open it in a current desktop browser and select **Try a sample build**. From a checkout, generate that file with the following commands.
+Open `AssetTrail.html` in a current desktop browser and select **GitHub Pages demo**. The example repository moved from `/atlas/` to `/renamed/`. The old build still points to the original directory, so two resources fail. Switch back to `/atlas/` to see the same build pass.
+
+For your own project choose **Custom URL**, enter the intended directory such as `https://name.github.io/my-game/`, then select the finished folder or ZIP. The app simulates browser URL resolution without requesting the site. For a project site, check the [Vite GitHub Pages guide](https://vite.dev/guide/static-deploy.html#github-pages) when setting the build prefix.
+
+To generate the standalone file from a checkout, run the following commands.
 
 ```sh
 npm ci
@@ -41,6 +45,8 @@ Run from the AssetTrail checkout, replacing the final path with your output fold
 
 ```sh
 node bin/assettrail.js ../game/dist --strict
+node bin/assettrail.js examples/pages --base /atlas/
+node bin/assettrail.js ../game/dist --base https://name.github.io/my-game/
 node bin/assettrail.js ../game/game.zip --offline --json > report.json
 node bin/assettrail.js ../website/dist --mode root --entry en/index.html
 ```
@@ -49,6 +55,7 @@ node bin/assettrail.js ../website/dist --mode root --entry en/index.html
 | --- | --- |
 | `--mode subpath` | Default. Simulate an arbitrary nested path such as `example.org/game/`. Root-relative links can escape the folder. |
 | `--mode root` | Simulate hosting at `example.org/`. A leading slash resolves from the build root. |
+| `--base PATH_OR_URL` | Choose a deployment directory instead of `--mode`. A full HTTP(S) URL also checks absolute URLs on the same origin. A path alone treats absolute URLs with a host as external. |
 | `--entry PATH` | Select a different HTML entry, including a ZIP wrapper like `dist/index.html`. |
 | `--offline` | Flag remote resources and missing file-like fetch targets as errors. No network probes are performed in either mode. |
 | `--strict` | Fail on warnings as well as errors. |
@@ -59,7 +66,7 @@ Exit status **0** means the configured checks passed, **1** means findings faile
 
 ## Use it with Vite
 
-Run `npm pack` from this repository. Install the resulting tarball in the application, for example with `npm install -D ../assettrail/assettrail-0.1.0.tgz`. This also installs the `assettrail` CLI in the application's local bin directory.
+Install the tagged source in your project with `npm install -D github:xming5432-collab/assettrail#v0.2.0`. Alternatively run `npm pack` from this repository and install the generated tarball with `npm install -D ../assettrail/assettrail-0.2.0.tgz`. Both provide the `assettrail` CLI in the application's local bin directory.
 
 ```js
 // vite.config.js
@@ -67,10 +74,12 @@ import { defineConfig } from 'vite'
 import { assetTrail } from 'assettrail/vite'
 
 export default defineConfig({
-  base: './',
-  plugins: [assetTrail({ mode: 'subpath' })]
+  base: '/my-game/',
+  plugins: [assetTrail({ base: 'https://name.github.io/my-game/' })]
 })
 ```
+
+Vite's `base` generates URLs. The plugin's `base` is the expected destination, configured independently so an accidental change to Vite's setting can be caught. For portable bundles, use Vite `base: './'` and `assetTrail()`. Supply directory paths without a filename, user credentials, query string or fragment.
 
 Use it on a written HTML client build. A missing file stops the build. Set `strict: true` to treat warnings as failures or `offline: true` to reject third-party resources. Keep the default network policy if the game intentionally uses an external SDK. For extra steps that change files after Vite finishes, run the CLI on the final archive.
 
@@ -79,9 +88,9 @@ Use it on a written HTML client build. A missing file stops the build. Set `stri
 ```js
 import { audit, readBuild } from 'assettrail'
 
-const report = await audit(await readBuild('./dist'), { mode: 'subpath' })
+const report = await audit(await readBuild('./dist'), { base: '/my-game/' })
 for (const issue of report.issues) {
-  console.log(issue.code, issue.path, issue.line, issue.suggestion)
+  console.log(issue.code, issue.path, issue.line, issue.request, issue.expected)
 }
 ```
 

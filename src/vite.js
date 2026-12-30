@@ -1,34 +1,14 @@
 import { basename, resolve } from 'node:path'
 import { audit, readFolder } from './index.js'
 import { describe } from './messages.js'
+import { addresses, label, reference } from './log.js'
 
-// Never log query strings, fragments, URL credentials or parser excerpts.
-// Keep build logs bounded even if the input is a large generated bundle.
-function label(value) {
-  const path = value.slice(0, 141).split(/[?#]/, 1)[0]
-    .replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, ' ')
-    .replaceAll('::', ': :')
-  return path.length > 140 ? path.slice(0, 139) + '…' : path
-}
-
-function reference(issue) {
-  if (!issue.url || issue.code === 'invalid-url') return ''
-  if (['remote-url', 'external-base'].includes(issue.code)) {
-    try {
-      const url = new URL(issue.url, 'https://assettrail.invalid')
-      return /^https?:$/.test(url.protocol) ? label(url.origin) : ''
-    } catch {
-      return ''
-    }
-  }
-  return label(issue.url)
-}
-
-function diagnostics({ issues, summary }, dir, lang) {
+function diagnostics({ issues, summary, base }, dir, lang) {
   const { errors, warnings } = summary
   const zh = lang === 'zh'
   const counts = zh ? errors + ' 个错误，' + warnings + ' 个警告' : 'Errors: ' + errors + ' · Warnings: ' + warnings
   const lines = ['AssetTrail [' + label(basename(dir)) + '] ' + counts]
+  if (base) lines.push((zh ? '  部署路径  ' : '  Base  ') + label(base))
   // Show errors first so a long list of warnings cannot obscure a failed build.
   const first = issues.filter(i => i.severity === 'error').slice(0, 10)
   first.push(...issues.filter(i => i.severity === 'warning').slice(0, 10 - first.length))
@@ -41,6 +21,7 @@ function diagnostics({ issues, summary }, dir, lang) {
       const chain = issue.chain.length <= 5 ? issue.chain : [issue.chain[0], '…', ...issue.chain.slice(-3)]
       lines.push('    ' + chain.map(label).join(' → '))
     }
+    for (const address of addresses(issue, zh)) lines.push('    ' + address)
     if (issue.suggestion) lines.push((zh ? '    建议改为 ' : '    Try ') + label(issue.suggestion))
     else if (issue.actual) lines.push((zh ? '    实际文件 ' : '    Found ') + label(issue.actual))
     lines.push('    ' + hint)
@@ -50,7 +31,7 @@ function diagnostics({ issues, summary }, dir, lang) {
   return lines.join('\n')
 }
 
-export function assetTrail({ mode = 'subpath', entry = 'index.html', offline = false, strict = false, lang = 'en' } = {}) {
+export function assetTrail({ mode, base, entry = 'index.html', offline = false, strict = false, lang = 'en' } = {}) {
   const outputs = new WeakMap()
   let config
 
@@ -84,7 +65,8 @@ export function assetTrail({ mode = 'subpath', entry = 'index.html', offline = f
         for (const dir of dirs) {
           let report
           try {
-            report = await audit(await readFolder(dir), { mode, entry, offline })
+            // The intended deployment location is independent of Vite's base.
+            report = await audit(await readFolder(dir), { mode, base, entry, offline })
           } catch (err) {
             return this.error('AssetTrail [' + label(basename(dir)) + '] ' + label(err.message))
           }

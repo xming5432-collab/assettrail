@@ -29,6 +29,7 @@ await example('fixed')
 const app = await bundle('web/app.js', {
   WORKER_CODE: JSON.stringify(await bundle('web/worker.js')),
   DEMO_ZIP: JSON.stringify(await example('broken')),
+  PAGES_ZIP: JSON.stringify(await example('pages')),
   LICENSES: JSON.stringify(licenses.join('\n\n---\n\n'))
 })
 const style = await read('web/style.css')
@@ -39,4 +40,4 @@ const html = (await read('web/index.html'))
   .replace('<!-- VERSION -->', () => pkg.version)
   .replace('/* APP */', () => app.replace(/<\/script/gi, '<\\/script'))
 await writeFile('dist/AssetTrail.html', html)
-console.log('Built self-contained dist/AssetTrail.html and two test ZIPs.')
+console.log('Built self-contained dist/AssetTrail.html and three test ZIPs.')
