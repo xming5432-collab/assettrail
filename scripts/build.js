@@ -40,4 +40,9 @@ const html = (await read('web/index.html'))
   .replace('<!-- VERSION -->', () => pkg.version)
   .replace('/* APP */', () => app.replace(/<\/script/gi, '<\\/script'))
 await writeFile('dist/AssetTrail.html', html)
+if (process.argv.includes('--pages')) {
+  await writeFile('docs/index.html', html)
+  await writeFile('docs/.nojekyll', '')
+  console.log('Updated the GitHub Pages preview in docs/.')
+}
 console.log('Built self-contained dist/AssetTrail.html and three test ZIPs.')

@@ -32,6 +32,8 @@
     "docs/preview.png",
     "docs/preview-zh.png",
     "docs/github-actions.example.yml",
+    "docs/github-pages.md",
+    "docs/github-pages.zh-CN.md",
     "CONTRIBUTING.md",
     "LICENSE",
     "README.md",
@@ -40,6 +42,8 @@
   "license": "MIT",
   "keywords": [
     "vite",
+    "vite-plugin",
+    "github-pages",
     "three",
     "gltf",
     "web-games",
@@ -53,6 +57,7 @@
   "scripts": {
     "test": "node --test",
     "build": "node scripts/build.js",
+    "site": "node scripts/build.js --pages",
     "check": "node bin/assettrail.js examples/fixed",
     "check:gltf": "node scripts/check-gltf.js",
     "smoke": "node scripts/smoke.js"

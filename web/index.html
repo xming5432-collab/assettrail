@@ -4,7 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; worker-src blob:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>AssetTrail</title>
+<title>AssetTrail · Check GitHub Pages and Vite asset paths before deployment</title>
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Drop a ZIP or a build folder to find broken JavaScript, CSS and glTF references. Test a GitHub Pages URL locally. No sign-up or file upload.">
+<meta property="og:title" content="AssetTrail · Catch broken asset paths before deploy">
+<meta property="og:type" content="website">
+<meta property="og:description" content="A GitHub Pages rename can break every script. Try the interactive example or check a local build.">
+<meta property="og:image" content="https://xming5432-collab.github.io/assettrail/preview.png">
+<meta property="og:image:alt" content="AssetTrail build inspector with a folder selector and offline ZIP checker">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://xming5432-collab.github.io/assettrail/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%2317493f'/%3E%3Cpath fill='white' d='M5 30 18 8h4l13 22h-7l-8-14-8 14Z'/%3E%3Cpath fill='%23ff9153' d='m16 30 4-7 4 7Z'/%3E%3C/svg%3E">
 <style>/* STYLE */</style>
 </head>
 <body>
@@ -24,6 +34,7 @@
   <nav>
     <button class="quiet" id="help"><svg><use href="#icon-help"/></svg><span data-t="help"></span></button>
     <i></i><button id="language" class="quiet"><svg><use href="#icon-translate"/></svg><span id="langName"></span></button>
+    <a class="repoLink" href="https://github.com/xming5432-collab/assettrail" target="_blank" rel="noopener noreferrer" aria-label="Star AssetTrail on GitHub"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="m12 2 3 6.5 7 1-5 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5-5 7-1Z" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-width="1.8"/></svg><span>GitHub</span></a>
   </nav>
 </div></header>
 <main class="wrap">
@@ -82,7 +93,15 @@
       </div>
     </div>
   </section>
-  <footer><span>AssetTrail v<!-- VERSION --> · MIT</span><button class="quiet" id="license" data-t="license"></button></footer>
+  <footer>
+    <span>AssetTrail v<!-- VERSION --> · MIT</span>
+    <div class="links">
+      <a id="guideLink" href="https://github.com/xming5432-collab/assettrail/blob/main/docs/github-pages.md" target="_blank" rel="noopener noreferrer" data-t="pagesGuide">Fix a Pages 404</a>
+      <a href="https://github.com/xming5432-collab/assettrail/releases/latest/download/AssetTrail.html" data-t="download">Offline app</a>
+      <a href="https://github.com/xming5432-collab/assettrail/issues/new?template=incorrect-finding.md" target="_blank" rel="noopener noreferrer" data-t="feedback">Report a problem</a>
+      <button class="quiet" id="license" data-t="license"></button>
+    </div>
+  </footer>
 </main>
 <dialog><div class="dialogHead"><h2 id="dialogTitle"></h2><button id="dismiss" aria-label="Close" class="quiet"><svg><use href="#icon-close"/></svg></button></div>
 <div id="dialogBody"></div></dialog>

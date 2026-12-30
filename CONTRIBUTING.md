@@ -6,6 +6,8 @@ Use Node.js 20 or newer. Install dependencies with `npm ci`, run `npm test`, the
 
 ## Continuous integration
 
+After changing browser or scanner behavior, run `npm run site` to regenerate the self-contained `docs/index.html` served by GitHub Pages. Check the two sample links with `npm run smoke`. Keep demo links limited to the built-in samples and language. Never include a user's file name, custom URL or diagnostic report.
+
 [The GitHub Actions example](docs/github-actions.example.yml) runs the local tests on Linux and Windows, checks both a portable ZIP and a GitHub Pages deployment, and tests the browser app in Chromium. To enable this in a fork, copy it to `.github/workflows/check.yml` with an account allowed to manage workflows. The example is inactive in this source distribution. No external model fixtures are required.
 
 ## Where to look

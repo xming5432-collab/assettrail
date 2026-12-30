@@ -1,10 +1,17 @@
 # AssetTrail 网页资源检查器
 
-[下载离线版](https://github.com/xming5432-collab/assettrail/releases/latest/download/AssetTrail.html) · [English](README.md) · MIT 许可证 · 命令行需要 Node.js 20 或更高版本
+**[在线检查构建包](https://xming5432-collab.github.io/assettrail/?lang=zh)** · [下载离线版](https://github.com/xming5432-collab/assettrail/releases/latest/download/AssetTrail.html) · [English](README.md) · MIT 许可证
 
-上传网页游戏或静态站点前，在本机检查构建目录或 ZIP。工具会沿着 HTML、脚本、样式和 3D 模型中的资源引用，指出缺失文件、大小写错误和部署到子目录后会失效的路径。
+GitHub Pages 部署成功却白屏，或 Three.js 场景缺了纹理？把构建目录或 ZIP 拖进 AssetTrail，在本机查看浏览器会请求的地址、代码行号和可用的修复建议。无需安装，文件不会上传。
 
-![AssetTrail 中文界面](docs/preview-zh.png)
+**不用准备文件，先试两个例子**
+
+- [GitHub Pages 仓库改名](https://xming5432-collab.github.io/assettrail/?demo=pages&lang=zh)，切换发布目录，观察同一个构建包怎样从两条错误变为全部通过。[查看 Vite 部署排查指南](docs/github-pages.zh-CN.md)
+- [网页游戏缺少模型文件](https://xming5432-collab.github.io/assettrail/?demo=files&lang=zh)，从入口 HTML 追到 JS 模块、glTF 模型和缺失的缓冲区文件。
+
+[![打开中文版 AssetTrail](docs/preview-zh.png)](https://xming5432-collab.github.io/assettrail/?lang=zh)
+
+发现误报或漏报，欢迎[提交最小复现示例](https://github.com/xming5432-collab/assettrail/issues/new?template=incorrect-finding.md)。如果它帮你避免了一次上线故障，也欢迎给项目点个 Star。
 
 ## 先试一下
 
@@ -12,7 +19,7 @@
 
 检查自己的项目时，选择「指定地址」，输入预计的发布目录，例如 `https://name.github.io/my-game/`，再选择构建目录或 ZIP。工具只模拟浏览器解析地址的过程，不访问目标网站。项目路径配置可参考 [Vite 部署指南](https://vite.dev/guide/static-deploy.html#github-pages)。
 
-从源码生成离线版时，在项目目录执行以下命令。
+从源码生成离线版需要 Node.js 20 或更高版本。在项目目录执行以下命令。
 
 ```sh
 npm ci

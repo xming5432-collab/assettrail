@@ -74,6 +74,14 @@ input[type=checkbox] { width:16px; height:16px; margin:0; cursor:pointer }
 .pagesTip { justify-content:space-between; background:#fff7e9; color:#704516; border-radius:10px; padding:14px 16px; font-size:14px; margin-top:14px }
 footer { font-size:12px; color:var(--weak); padding:18px 4px }
 footer button { font-size:12px; font-weight:400 }
+.links,.repoLink,.actions { display:flex; align-items:center; gap:18px; flex-wrap:wrap }
+a { color:#235b4c; text-underline-offset:3px }
+a:hover { color:#ac471c }
+.links a { color:var(--secondary); text-decoration:none }
+.links a:hover { color:#ac471c; text-decoration:underline }
+.repoLink { text-decoration:none; font-size:14px; font-weight:600; padding:5px 10px; gap:6px; border:1px solid #cad9d2; border-radius:8px }
+.actions { justify-content:space-between; margin-top:18px; font-size:14px; color:var(--secondary) }
+.actions a { font-weight:600 }
 #progress { display:flex; align-items:center; gap:14px; justify-content:center; min-height:200px }
 .spin { width:26px; height:26px; border-radius:50%; border:3px solid #d1e4dc; border-top-color:#28624e; animation:spin .8s linear infinite }
 @keyframes spin { to { transform:rotate(1turn) } }
@@ -115,6 +123,8 @@ dialog::backdrop { background:#172d2760; backdrop-filter:blur(4px) }
 #dialogBody p { margin:0 0 18px }
 #dialogBody h3 { color:var(--ink); font-size:15px; margin-bottom:5px }
 @media(max-width:760px) {
+  footer { flex-wrap:wrap; gap:6px }
+  .links,.actions { gap:8px 14px }
   .demos { gap:12px }
   .demos button { font-size:13px; gap:5px }
   .baseLine { gap:8px; flex-wrap:wrap }
@@ -150,6 +160,11 @@ dialog::backdrop { background:#172d2760; backdrop-filter:blur(4px) }
   h3 code { flex:0 0 100%; text-align:left }
 }
 @media(max-width:550px) {
+  .repoLink { padding:6px }
+  .repoLink span,nav #help span { display:none }
+  .links { gap:4px 12px }
+  .actions { font-size:13px }
+  .actions .quiet { padding:4px 0 }
   .urlRow,.urlRow:lang(zh) { grid-template-columns:minmax(0,1fr); gap:2px }
   .choice .seg { width:max-content; max-width:100%; gap:1px }
   .choice .seg button { white-space:nowrap; padding:6px 8px }

@@ -20,6 +20,12 @@ const words = {
   private: ['Files stay on this device. No uploads.', '仅在本机检查，文件不会上传'],
   demo: ['Broken files demo', '缺失文件示例'], license: ['Licenses', '开源许可'],
   pagesDemo: ['GitHub Pages demo', 'GitHub Pages 示例'],
+  pagesGuide: ['Fix a Pages 404', '排查 Pages 404'],
+  download: ['Offline app', '下载离线版'], feedback: ['Report a problem', '反馈问题'],
+  own: ['Check your build', '检查自己的项目'],
+  star: ['Star AssetTrail on GitHub', '在 GitHub 上给 AssetTrail 加星'],
+  bookmark: ['Found this useful?', '检查有帮助？'],
+  share: ['Copy demo link', '复制示例链接'], copied: ['Link copied', '已复制链接'],
   custom: ['Custom URL', '指定地址'], base: ['Publish at', '发布地址'],
   baseHelp: ['Enter a directory URL or path, such as /my-game/. This is a local simulation. No site is contacted.',
     '可填写完整网址或 /my-game/ 这样的目录路径。仅在本机模拟，不访问该网站。'],
@@ -57,6 +63,8 @@ const words = {
 }
 
 let lang = navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en'
+const params = new URLSearchParams(location.search)
+if (['en', 'zh'].includes(params.get('lang'))) lang = params.get('lang')
 if (location.hash === '#zh' || location.hash === '#en') lang = location.hash.slice(1)
 const t = key => words[key][lang === 'zh' ? 1 : 0]
 let mode = 'subpath', entry = 'index.html', input, report, task, pages = [], filter = 'all', visible = 50
@@ -66,6 +74,8 @@ function translate() {
   document.title = 'AssetTrail · ' + t('title')
   for (const node of document.querySelectorAll('[data-t]')) node.textContent = t(node.dataset.t)
   $('#langName').textContent = lang === 'zh' ? 'English' : '中文'
+  $('#guideLink').href = 'https://github.com/xming5432-collab/assettrail/blob/main/docs/github-pages' + (lang === 'zh' ? '.zh-CN' : '') + '.md'
+  $('.repoLink').ariaLabel = t('star')
   $('#help').ariaLabel = t('help')
   $('#dismiss').ariaLabel = lang === 'zh' ? '关闭' : 'Close'
   updateBaseControls()
@@ -125,6 +135,7 @@ function render() {
   const region = $('#report')
   region.replaceChildren()
   $('#fileName').textContent = input.name
+  $('#reset span').textContent = t(input.sample ? 'own' : 'reset')
   const heading = el('div', null, 'heading')
   heading.append(el('h2', issues.length ? t('diagnostics') : t('clean')))
   const filters = el('div', null, 'filters')
@@ -187,6 +198,32 @@ function render() {
     for (const [origin, count] of Object.entries(origins)) details.append(el('code', origin + ' × ' + count))
     region.append(details)
   }
+  const more = el('div', null, 'actions')
+  const link = el('a', t('star'))
+  link.href = $('.repoLink').href
+  link.target = '_blank'
+  link.rel = 'noopener noreferrer'
+  const message = el('div', t('bookmark') + ' ')
+  message.append(link)
+  more.append(message)
+  if (input.sample) {
+    // Share only a fixed demo identifier and language, never the user's
+    // directory, custom URL, report, or parameters from the current location.
+    const sample = input.sample
+    const copy = el('button', t('share'), 'quiet')
+    copy.onclick = async () => {
+      const url = 'https://xming5432-collab.github.io/assettrail/?demo=' + sample + '&lang=' + lang
+      try {
+        await navigator.clipboard.writeText(url)
+        copy.textContent = t('copied')
+        setTimeout(() => { copy.textContent = t('share') }, 2000)
+      } catch {
+        openDialog(t('share'), [el('code', url)])
+      }
+    }
+    more.append(copy)
+  }
+  region.append(more)
 }
 
 function view(error) {
@@ -279,11 +316,20 @@ function showDemo(pagesDemo) {
   const name = pagesDemo ? 'pages.zip' : 'trailhead-demo.zip'
   mode = pagesDemo ? 'custom' : 'subpath'
   if (pagesDemo) $('#base').value = renamed
-  scan({ kind: 'zip', file: new File([bytes], name), name, demo: pagesDemo })
+  scan({ kind: 'zip', file: new File([bytes], name), name, demo: pagesDemo, sample: pagesDemo ? 'pages' : 'files' })
 }
 $('#demo').onclick = () => showDemo(false)
 $('#pagesDemo').onclick = () => showDemo(true)
-$('#reset').onclick = $('#cancel').onclick = () => clear()
+$('#reset').onclick = $('#cancel').onclick = () => {
+  if (input?.sample) {
+    mode = 'subpath'
+    $('#base').value = ''
+    delete $('#base').dataset.applied
+    $('#offline').checked = false
+    if (/^https?:$/.test(location.protocol)) history.replaceState(null, '', location.pathname + '?lang=' + lang)
+  }
+  clear()
+}
 $('#language').onclick = () => {
   lang = lang === 'zh' ? 'en' : 'zh'
   translate()
@@ -350,3 +396,5 @@ $('#help').onclick = () => openDialog(t('help'), [
 $('#license').onclick = () => openDialog(t('license'), [el('pre', LICENSES)])
 $('#dismiss').onclick = () => $('dialog').close()
 translate()
+if (params.get('demo') === 'pages') showDemo(true)
+if (params.get('demo') === 'files') showDemo(false)

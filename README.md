@@ -1,10 +1,17 @@
 # AssetTrail
 
-[Download the offline app](https://github.com/xming5432-collab/assettrail/releases/latest/download/AssetTrail.html) · [简体中文](README.zh-CN.md) · MIT · Node.js 20+ for the CLI
+**[Check a build in your browser](https://xming5432-collab.github.io/assettrail/)** · [Download offline](https://github.com/xming5432-collab/assettrail/releases/latest/download/AssetTrail.html) · [简体中文](README.zh-CN.md) · MIT
 
-Find broken paths in a web game or static website **before uploading its build**. Check a folder or ZIP locally, follow references down to a glTF texture or buffer, and see which file to fix. The same scanner powers a standalone HTML app, a command-line interface and a Vite plugin.
+Catch the missing script that leaves a GitHub Pages site blank or the missing texture that breaks a Three.js scene. Drop a build folder or ZIP into AssetTrail. The check runs locally and shows the browser request, source line and suggested fix when a matching file exists.
 
-![AssetTrail showing the folder and ZIP options](docs/preview.png)
+**Try a real failure without installing anything**
+
+- [GitHub Pages demo](https://xming5432-collab.github.io/assettrail/?demo=pages&lang=en) — switch between two deployment paths and see two errors disappear. [How to fix Vite asset 404s](docs/github-pages.md)
+- [Web game demo](https://xming5432-collab.github.io/assettrail/?demo=files&lang=en) — follow an HTML page through a JS module and a glTF model to a missing buffer.
+
+[![Open AssetTrail in your browser](docs/preview.png)](https://xming5432-collab.github.io/assettrail/)
+
+Did it miss a path or flag a working file? [Send a minimal example](https://github.com/xming5432-collab/assettrail/issues/new?template=incorrect-finding.md). If it helped you catch a broken deploy, a star helps other maintainers find it.
 
 ## Try it
 
@@ -12,7 +19,7 @@ Open `AssetTrail.html` in a current desktop browser and select **GitHub Pages de
 
 For your own project choose **Custom URL**, enter the intended directory such as `https://name.github.io/my-game/`, then select the finished folder or ZIP. The app simulates browser URL resolution without requesting the site. For a project site, check the [Vite GitHub Pages guide](https://vite.dev/guide/static-deploy.html#github-pages) when setting the build prefix.
 
-To generate the standalone file from a checkout, run the following commands.
+To build the standalone file from source, use Node.js 20 or newer.
 
 ```sh
 npm ci
