@@ -30,6 +30,14 @@ npm run build
 
 也可以把 `dist/AssetTrail.html` 改名为 `index.html`，或直接把 [docs/index.html](docs/index.html) 作为静态页面部署到自己的 HTTPS 站点。无需数据库或后端。若服务器额外设置了内容安全策略，请确认它允许该页面运行内联脚本并通过 Blob URL 创建工作线程。
 
+## 用样例验证本机处理
+
+1. 先下载 [broken.zip](https://github.com/xming5432-collab/assettrail/releases/download/v0.2.0/broken.zip) 和 [fixed.zip](https://github.com/xming5432-collab/assettrail/releases/download/v0.2.0/fixed.zip)，再打开[在线检查器](https://xming5432-collab.github.io/assettrail/?lang=zh)，等页面加载完毕。
+2. 打开浏览器开发者工具的「网络」面板，清空记录，将连接切换为「离线」。保持当前页面打开。
+3. 在「子目录」模式下选择 `broken.zip`，应看到 3 个错误。点击「导出 JSON」，再点「重新选择」并打开 `fixed.zip`，应看到 0 个错误，仍可导出。检查网络记录后，恢复浏览器的网络连接。
+
+[工作线程](web/worker.js)在内存里读取 ZIP，[导出代码](web/app.js#L398-L406)在本机生成下载文件。首次打开托管页面和访问外部链接需要网络。分享报告前，请检查其中的文件路径和网址。
+
 ## 跟踪错误
 
 | 错误位置 | 原因 | 处理方法 |

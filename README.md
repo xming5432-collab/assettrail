@@ -28,6 +28,14 @@ npm run build
 
 Open `dist/AssetTrail.html` directly. Drag in `dist/broken.zip` and then `dist/fixed.zip`. The first sample has three errors in Subfolder mode. The second has none. Files stay local. The app runs its checks in a worker and needs no web server, account or connection.
 
+## Verify local processing with a sample
+
+1. Download [broken.zip](https://github.com/xming5432-collab/assettrail/releases/download/v0.2.0/broken.zip) and [fixed.zip](https://github.com/xming5432-collab/assettrail/releases/download/v0.2.0/fixed.zip). Open the [browser app](https://xming5432-collab.github.io/assettrail/?lang=en) and let it finish loading.
+2. In your browser's developer tools, open **Network**, clear the log and switch the connection to **Offline**. Keep the page open.
+3. In **Subfolder** mode, choose `broken.zip`. Expect three errors. Click **Export JSON**, then **New scan** and choose `fixed.zip`. Expect zero errors and a working export. Check the request log, then restore the connection.
+
+The [worker](web/worker.js) reads the ZIP in memory. The [export handler](web/app.js#L398-L406) creates a local download. Opening the hosted page and following external links use the network. Check file paths and URLs in the report before sharing it.
+
 ## Self-host the browser app
 
 Copy just `dist/AssetTrail.html` to your static web server as `index.html`. You can also deploy the prebuilt [docs/index.html](docs/index.html) directly. Serve it as HTML over HTTPS. The page includes the scanner, sample ZIPs and the worker code. It needs no API, database or runtime dependencies. If the server adds a Content Security Policy, check that the page can run its inline code and create a worker from a blob URL.
