@@ -7,7 +7,7 @@ Catch the missing script that leaves a GitHub Pages site blank or the missing te
 **Try a real failure without installing anything**
 
 - [GitHub Pages demo](https://xming5432-collab.github.io/assettrail/?demo=pages&lang=en) — switch between two deployment paths and see two errors disappear. [How to fix Vite asset 404s](docs/github-pages.md)
-- [Web game demo](https://xming5432-collab.github.io/assettrail/?demo=files&lang=en) — follow an HTML page through a JS module and a glTF model to a missing buffer.
+- [Web game demo](https://xming5432-collab.github.io/assettrail/?demo=files&lang=en) — trace a missing glTF buffer, then click **Check fixed ZIP** to see all three errors disappear. [How to find a missing .bin file](docs/gltf.md)
 
 [![Open AssetTrail in your browser](docs/preview.png)](https://xming5432-collab.github.io/assettrail/)
 
@@ -27,6 +27,12 @@ npm run build
 ```
 
 Open `dist/AssetTrail.html` directly. Drag in `dist/broken.zip` and then `dist/fixed.zip`. The first sample has three errors in Subfolder mode. The second has none. Files stay local. The app runs its checks in a worker and needs no web server, account or connection.
+
+## Self-host the browser app
+
+Copy just `dist/AssetTrail.html` to your static web server as `index.html`. You can also deploy the prebuilt [docs/index.html](docs/index.html) directly. Serve it as HTML over HTTPS. The page includes the scanner, sample ZIPs and the worker code. It needs no API, database or runtime dependencies. If the server adds a Content Security Policy, check that the page can run its inline code and create a worker from a blob URL.
+
+To verify the deployment, open `?demo=files&lang=en` at your hosted path and click **Check fixed ZIP**. The error count should fall from three to zero.
 
 ## Follow a failure
 

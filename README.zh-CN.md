@@ -7,7 +7,7 @@ GitHub Pages 部署成功却白屏，或 Three.js 场景缺了纹理？把构建
 **不用准备文件，先试两个例子**
 
 - [GitHub Pages 仓库改名](https://xming5432-collab.github.io/assettrail/?demo=pages&lang=zh)，切换发布目录，观察同一个构建包怎样从两条错误变为全部通过。[查看 Vite 部署排查指南](docs/github-pages.zh-CN.md)
-- [网页游戏缺少模型文件](https://xming5432-collab.github.io/assettrail/?demo=files&lang=zh)，从入口 HTML 追到 JS 模块、glTF 模型和缺失的缓冲区文件。
+- [网页游戏缺少模型文件](https://xming5432-collab.github.io/assettrail/?demo=files&lang=zh)，从入口 HTML 追到 glTF 模型缺失的缓冲区文件，再点「检查修复后的 ZIP」，看三条错误全部消失。[查看英文排查步骤](docs/gltf.md)
 
 [![打开中文版 AssetTrail](docs/preview-zh.png)](https://xming5432-collab.github.io/assettrail/?lang=zh)
 
@@ -27,6 +27,10 @@ npm run build
 ```
 
 打开 `dist/AssetTrail.html`，依次拖入 `dist/broken.zip` 和 `dist/fixed.zip`。保持「子目录」模式，前者会出现 3 个错误，后者全部通过。检查在本地浏览器的工作线程中进行，无需账号、服务器或网络连接。
+
+也可以把 `dist/AssetTrail.html` 改名为 `index.html`，或直接把 [docs/index.html](docs/index.html) 作为静态页面部署到自己的 HTTPS 站点。无需数据库或后端。若服务器额外设置了内容安全策略，请确认它允许该页面运行内联脚本并通过 Blob URL 创建工作线程。
+
+## 跟踪错误
 
 | 错误位置 | 原因 | 处理方法 |
 | --- | --- | --- |

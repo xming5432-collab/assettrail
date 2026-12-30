@@ -25,9 +25,9 @@ async function example(name) {
   await writeFile('dist/' + name + '.zip', zip)
   return Buffer.from(zip).toString('base64')
 }
-await example('fixed')
 const app = await bundle('web/app.js', {
   WORKER_CODE: JSON.stringify(await bundle('web/worker.js')),
+  FIXED_ZIP: JSON.stringify(await example('fixed')),
   DEMO_ZIP: JSON.stringify(await example('broken')),
   PAGES_ZIP: JSON.stringify(await example('pages')),
   LICENSES: JSON.stringify(licenses.join('\n\n---\n\n'))

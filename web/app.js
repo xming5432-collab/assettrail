@@ -38,6 +38,11 @@ const words = {
   pagesIntro: ['This build points to /atlas/. A move to /renamed/ breaks the script and stylesheet. Recheck the original location to see the difference.',
     '这个构建包里的脚本和样式仍指向 /atlas/。仓库改名为 /renamed/ 后，两条引用都会失效。切回原地址可对比检查结果。'],
   original: ['Try /atlas/', '切回 /atlas/'], renamed: ['Try /renamed/', '模拟改名为 /renamed/'],
+  filesIntro: ['The model is in the ZIP, but its geometry is missing. Follow peak.gltf to peak.bin below, then compare the repaired ZIP.',
+    '压缩包里有模型文件，却缺少几何数据。沿下方的引用链从 peak.gltf 找到 peak.bin，再对比修复后的 ZIP。'],
+  filesFixed: ['This ZIP includes models/peak.bin, uses ./art/peak.svg and matches the lowercase filename grid.svg.',
+    '这个 ZIP 补齐了 models/peak.bin，把图片路径改为 ./art/peak.svg，并使用与文件名一致的小写 grid.svg。'],
+  tryFixed: ['Check fixed ZIP', '检查修复后的 ZIP'], tryBroken: ['Check broken ZIP', '检查原始 ZIP'],
   pagesOK: ['Both assets resolve under /atlas/. Simulate a repository rename to see what changes.',
     '两条资源引用都能在 /atlas/ 下找到。模拟仓库改名可查看路径会发生什么变化。'],
   busy: ['Checking references…', '正在检查资源引用…'], cancel: ['Cancel', '取消'],
@@ -155,7 +160,18 @@ function render() {
   }
   region.append(heading, totals)
   if (report.base) region.append(showURL('checkedAt', report.base))
-  if (input.demo && report.base && [atlas, renamed].includes(report.base)) {
+  if (input.sample === 'files') {
+    const fixed = input.fixed
+    const callout = el('div', null, 'pagesTip')
+    const compare = el('button', t(fixed ? 'tryBroken' : 'tryFixed'), 'secondary')
+    compare.id = 'compareZip'
+    compare.onclick = () => {
+      if (getDeployment()) scanDemo('files', !fixed)
+    }
+    callout.append(el('p', t(fixed ? 'filesFixed' : 'filesIntro')), compare)
+    region.append(callout)
+  }
+  if (input.sample === 'pages' && report.base && [atlas, renamed].includes(report.base)) {
     const old = report.base === atlas
     const callout = el('div', null, 'pagesTip')
     const compare = el('button', old ? t('renamed') : t('original'), 'secondary')
@@ -311,12 +327,16 @@ function fileScan(file) {
 }
 const atlas = 'https://demo.github.io/atlas/'
 const renamed = 'https://demo.github.io/renamed/'
+function scanDemo(sample, fixed = false) {
+  const encoded = sample === 'pages' ? PAGES_ZIP : fixed ? FIXED_ZIP : DEMO_ZIP
+  const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0))
+  const name = sample === 'pages' ? 'pages.zip' : fixed ? 'fixed.zip' : 'broken.zip'
+  scan({ kind: 'zip', file: new File([bytes], name), name, sample, fixed })
+}
 function showDemo(pagesDemo) {
-  const bytes = Uint8Array.from(atob(pagesDemo ? PAGES_ZIP : DEMO_ZIP), c => c.charCodeAt(0))
-  const name = pagesDemo ? 'pages.zip' : 'trailhead-demo.zip'
   mode = pagesDemo ? 'custom' : 'subpath'
   if (pagesDemo) $('#base').value = renamed
-  scan({ kind: 'zip', file: new File([bytes], name), name, demo: pagesDemo, sample: pagesDemo ? 'pages' : 'files' })
+  scanDemo(pagesDemo ? 'pages' : 'files')
 }
 $('#demo').onclick = () => showDemo(false)
 $('#pagesDemo').onclick = () => showDemo(true)
